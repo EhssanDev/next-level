@@ -106,10 +106,12 @@ class MainActivity : Activity() {
         return g
     }
 
+    /** Adds a tap ripple WITHOUT touching the view's existing background — setBackgroundResource()
+     *  would replace whatever color/shape was already drawn there (a card's fill, a chip's pill). */
     private fun rippleBg(view: View) {
         val out = TypedValue()
         theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
-        if (out.resourceId != 0) view.setBackgroundResource(out.resourceId)
+        if (out.resourceId != 0) view.foreground = getDrawable(out.resourceId)
         view.isClickable = true
         view.isFocusable = true
     }
