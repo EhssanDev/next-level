@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "next-level-placeholder",
-    "storage_bucket": "next-level-placeholder.appspot.com"
+    "project_number": "898087219248",
+    "project_id": "next-level-64c1c",
+    "storage_bucket": "next-level-64c1c.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "mobilesdk_app_id": "1:898087219248:android:ad76f42fd1d9d59ba77df5",
         "android_client_info": {
           "package_name": "dev.ehssan.nextlevel"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "PLACEHOLDER_REPLACE_WITH_REAL_GOOGLE_SERVICES_JSON"
+          "current_key": "AIzaSyBWEeU9X0Jg9VQ21vNgDc3NEN9PV4S8o7I"
         }
       ],
       "services": {
