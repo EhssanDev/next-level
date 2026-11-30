@@ -69,6 +69,30 @@ object L {
         "متابعة؟" to arrayOf("Continue?", "Fortfahren?"),
         "تم الحذف" to arrayOf("Deleted", "Gelöscht"),
         "الدور" to arrayOf("Role", "Rolle"),
-        "تغيير الربط" to arrayOf("Change pairing", "Kopplung ändern")
+        "تغيير الربط" to arrayOf("Change pairing", "Kopplung ändern"),
+        "الحساب" to arrayOf("Account", "Konto"),
+        "التفضيلات" to arrayOf("Preferences", "Einstellungen"),
+        "منطقة الخطر" to arrayOf("Danger zone", "Gefahrenzone"),
+        "آخر نسخة" to arrayOf("Last backup", "Letzte Sicherung"),
+        "اختر طريقة الاستخدام" to arrayOf("Choose how to use it", "Wähle, wie du es nutzt"),
+        "هذا الأسبوع" to arrayOf("This week", "Diese Woche"),
+        "لا توجد بيانات بهذه الفترة" to arrayOf("No data for this period", "Keine Daten für diesen Zeitraum"),
+        "تتبّع ساعات شغلك بسهولة، وشاركها مباشرة مع جهاز ثاني." to arrayOf(
+            "Track your work hours easily, and share them live with a second device.",
+            "Verfolge deine Arbeitsstunden einfach und teile sie live mit einem zweiten Gerät."
+        ),
+        "جدول أسبوعي واضح لساعاتك" to arrayOf("A clear weekly table of your hours", "Eine klare Wochentabelle deiner Stunden"),
+        "مزامنة فورية بين جهازين" to arrayOf("Instant sync between two devices", "Sofortige Synchronisierung zwischen zwei Geräten"),
+        "نسخة احتياطية تلقائية يوميًا" to arrayOf("Automatic daily backup", "Automatische tägliche Sicherung"),
+        "هذا الجهاز يسجّل الساعات" to arrayOf("This device records hours", "Dieses Gerät erfasst die Stunden"),
+        "أنت من يضيف الساعات، ويولّد رمز ربط لجهاز ثاني" to arrayOf(
+            "You add the hours, and generate a pairing code for a second device",
+            "Du trägst die Stunden ein und erzeugst einen Kopplungscode für ein zweites Gerät"
+        ),
+        "تشوف الساعات أول بأول بدون تعديل" to arrayOf("See hours live, with no editing", "Stunden live sehen, ohne zu bearbeiten"),
+        "متابعة فقط — تقدر تشوف الساعات بس ما تقدر تعدّلها" to arrayOf(
+            "View only — you can see the hours but can't edit them",
+            "Nur Ansicht — du siehst die Stunden, kannst sie aber nicht bearbeiten"
+        )
     )
 }

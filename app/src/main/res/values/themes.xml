@@ -2,7 +2,14 @@
 <resources>
     <style name="Theme.NextLevel" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/window_bg</item>
-        <item name="colorPrimary">@color/header_bg</item>
-        <item name="android:statusBarColor">@color/header_bg</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryVariant">@color/primary_variant</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorSecondary">@color/primary</item>
+        <item name="android:statusBarColor">@color/window_bg</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

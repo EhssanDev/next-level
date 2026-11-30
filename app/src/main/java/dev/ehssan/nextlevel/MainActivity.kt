@@ -7,22 +7,27 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.card.MaterialCardView
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -41,12 +46,30 @@ class MainActivity : Activity() {
     private var reportMode = 0 // 0 week 1 month 2 year
     private var refresh: (() -> Unit)? = null
 
+    // ---------- colors ----------
+    private val cPrimary by lazy { color(R.color.primary) }
+    private val cOnPrimary by lazy { color(R.color.on_primary) }
+    private val cSurface by lazy { color(R.color.surface) }
+    private val cSurfaceVariant by lazy { color(R.color.surface_variant) }
+    private val cOutline by lazy { color(R.color.outline) }
+    private val cOnSurface by lazy { color(R.color.on_surface) }
+    private val cOnSurfaceVariant by lazy { color(R.color.on_surface_variant) }
+    private val cOnSurfaceMuted by lazy { color(R.color.on_surface_muted) }
+    private val cSuccess by lazy { color(R.color.success) }
+    private val cSuccessBg by lazy { color(R.color.success_bg) }
+    private val cDanger by lazy { color(R.color.danger) }
+    private val cChipBg by lazy { color(R.color.chip_bg) }
+    private val cChipText by lazy { color(R.color.chip_text) }
+    private val cWindowBg by lazy { color(R.color.window_bg) }
+
+    private fun color(res: Int) = androidx.core.content.ContextCompat.getColor(this, res)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         L.load(this)
         db = Db(this)
         rootView = FrameLayout(this)
-        rootView.setBackgroundColor(Color.parseColor("#121212"))
+        rootView.setBackgroundColor(cWindowBg)
         rootView.layoutDirection = L.dir()
         setContentView(rootView)
 
@@ -76,55 +99,194 @@ class MainActivity : Activity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun lin(w: Int, h: Int, weight: Float = 0f) = LinearLayout.LayoutParams(w, h, weight)
 
-    private fun label(text: String, size: Float, color: Int, bold: Boolean = false): TextView {
-        val t = TextView(this)
-        t.text = L.t(text)
-        t.textSize = size
-        t.setTextColor(color)
-        if (bold) t.setTypeface(t.typeface, android.graphics.Typeface.BOLD)
-        return t
-    }
-
-    private fun rounded(color: Int, r: Int): GradientDrawable {
+    private fun rounded(c: Int, r: Int): GradientDrawable {
         val g = GradientDrawable()
-        g.setColor(color)
+        g.setColor(c)
         g.cornerRadius = dp(r).toFloat()
         return g
     }
 
+    private fun rippleBg(view: View) {
+        val out = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+        if (out.resourceId != 0) view.setBackgroundResource(out.resourceId)
+        view.isClickable = true
+        view.isFocusable = true
+    }
+
+    private fun label(text: String, size: Float, c: Int, bold: Boolean = false): TextView {
+        val t = TextView(this)
+        t.text = L.t(text)
+        t.textSize = size
+        t.setTextColor(c)
+        if (bold) t.setTypeface(t.typeface, android.graphics.Typeface.BOLD)
+        return t
+    }
+
+    private fun icon(res: Int, size: Int = 20, tint: Int = cOnSurfaceVariant): ImageView {
+        val iv = ImageView(this)
+        iv.setImageResource(res)
+        iv.imageTintList = ColorStateList.valueOf(tint)
+        iv.layoutParams = lin(dp(size), dp(size))
+        return iv
+    }
+
+    private fun divider(): View {
+        val v = View(this)
+        v.setBackgroundColor(cOutline)
+        return v
+    }
+
+    private fun sectionHeader(text: String): TextView {
+        val t = label(text, 12.5f, cOnSurfaceMuted, true)
+        t.setPadding(dp(4), dp(18), dp(4), dp(8))
+        return t
+    }
+
+    private fun badge(text: String, bg: Int, fg: Int): TextView {
+        val t = TextView(this)
+        t.text = text
+        t.textSize = 12f
+        t.setTypeface(t.typeface, android.graphics.Typeface.BOLD)
+        t.setTextColor(fg)
+        t.background = rounded(bg, 10)
+        t.setPadding(dp(10), dp(4), dp(10), dp(4))
+        return t
+    }
+
+    private fun card(): MaterialCardView {
+        val c = MaterialCardView(this)
+        c.radius = dp(16).toFloat()
+        c.cardElevation = 0f
+        c.strokeWidth = dp(1)
+        c.strokeColor = cOutline
+        c.setCardBackgroundColor(cSurface)
+        return c
+    }
+
     private fun primary(text: String, onClick: () -> Unit): TextView {
-        val b = label(text, 16f, Color.WHITE, true)
+        val b = label(text, 16f, cOnPrimary, true)
         b.gravity = Gravity.CENTER
-        b.background = rounded(Color.parseColor("#3B82F6"), 24)
+        b.background = rounded(cPrimary, 24)
         b.setPadding(dp(16), dp(14), dp(16), dp(14))
         b.setOnClickListener { onClick() }
         return b
     }
 
     private fun secondary(text: String, onClick: () -> Unit): TextView {
-        val b = label(text, 15f, Color.parseColor("#93C5FD"), true)
+        val b = label(text, 15f, cChipText, true)
         b.gravity = Gravity.CENTER
-        b.background = rounded(Color.parseColor("#1E293B"), 24)
+        b.background = rounded(cChipBg, 24)
         b.setPadding(dp(16), dp(13), dp(16), dp(13))
         b.setOnClickListener { onClick() }
         return b
     }
 
+    private fun iconRow(
+        iconRes: Int, title: String, value: String? = null, showChevron: Boolean = false,
+        danger: Boolean = false, onClick: (() -> Unit)? = null
+    ): View {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(dp(16), dp(14), dp(16), dp(14))
+        row.addView(icon(iconRes, 20, if (danger) cDanger else cOnSurfaceVariant), lin(WRAP, WRAP).also { it.marginEnd = dp(14) })
+        val t = label(title, 15f, if (danger) cDanger else cOnSurface)
+        row.addView(t, lin(0, WRAP, 1f))
+        if (value != null) {
+            row.addView(label(value, 13.5f, cOnSurfaceVariant), lin(WRAP, WRAP).also { it.marginEnd = dp(8) })
+        }
+        if (showChevron) row.addView(icon(if (L.isAr()) R.drawable.ic_chevron_left else R.drawable.ic_chevron_right, 16, cOnSurfaceMuted))
+        if (onClick != null) {
+            rippleBg(row)
+            row.setOnClickListener { onClick() }
+        }
+        return row
+    }
+
+    private fun groupCard(rows: List<View>): View {
+        val c = card()
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        for ((i, r) in rows.withIndex()) {
+            col.addView(r, lin(MATCH, WRAP))
+            if (i < rows.size - 1) col.addView(divider(), lin(MATCH, dp(1)).also { it.marginStart = dp(50) })
+        }
+        c.addView(col)
+        return c
+    }
+
     // ---------- setup / pairing ----------
+
+    private fun choiceCard(iconRes: Int, title: String, desc: String, onClick: () -> Unit): View {
+        val c = card()
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(dp(16), dp(16), dp(16), dp(16))
+        val badgeBg = View(this)
+        badgeBg.background = rounded(cChipBg, 14)
+        val iv = icon(iconRes, 22, cChipText)
+        val badgeWrap = FrameLayout(this)
+        badgeWrap.addView(badgeBg, FrameLayout.LayoutParams(dp(44), dp(44)))
+        badgeWrap.addView(iv, FrameLayout.LayoutParams(dp(22), dp(22)).also { it.gravity = Gravity.CENTER })
+        row.addView(badgeWrap, lin(WRAP, WRAP).also { it.marginEnd = dp(14) })
+
+        val textCol = LinearLayout(this)
+        textCol.orientation = LinearLayout.VERTICAL
+        textCol.addView(label(title, 15.5f, cOnSurface, true))
+        textCol.addView(label(desc, 13f, cOnSurfaceVariant).also { it.setPadding(0, dp(3), 0, 0) })
+        row.addView(textCol, lin(0, WRAP, 1f))
+        row.addView(icon(if (L.isAr()) R.drawable.ic_chevron_left else R.drawable.ic_chevron_right, 18, cOnSurfaceMuted))
+
+        c.addView(row)
+        rippleBg(c)
+        c.setOnClickListener { onClick() }
+        return c
+    }
 
     private fun showSetup() {
         val sv = ScrollView(this)
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
-        col.setPadding(dp(24), dp(48), dp(24), dp(24))
+        col.setPadding(dp(24), dp(56), dp(24), dp(24))
         sv.addView(col)
 
-        col.addView(label("Next Level", 26f, Color.WHITE, true))
-        col.addView(label("سجّل ساعات شغلك، وخلّيها تظهر مباشرة بجهاز ثاني لو حبيت.", 14f, Color.parseColor("#9CA3AF")).also {
-            it.setPadding(0, dp(8), 0, dp(24))
+        val heroWrap = FrameLayout(this)
+        val heroBg = View(this)
+        heroBg.background = rounded(cChipBg, 20)
+        heroWrap.addView(heroBg, FrameLayout.LayoutParams(dp(72), dp(72)))
+        heroWrap.addView(icon(R.drawable.ic_clock, 36, cChipText), FrameLayout.LayoutParams(dp(36), dp(36)).also { it.gravity = Gravity.CENTER })
+        col.addView(heroWrap, lin(WRAP, WRAP))
+
+        col.addView(label("Next Level", 26f, cOnSurface, true).also { it.setPadding(0, dp(18), 0, dp(6)) })
+        col.addView(label("تتبّع ساعات شغلك بسهولة، وشاركها مباشرة مع جهاز ثاني.", 14.5f, cOnSurfaceVariant).also {
+            it.setPadding(0, 0, 0, dp(26))
         })
 
-        col.addView(primary("هذا الجهاز يسجّل الساعات") {
+        val features = listOf(
+            "جدول أسبوعي واضح لساعاتك",
+            "مزامنة فورية بين جهازين",
+            "نسخة احتياطية تلقائية يوميًا"
+        )
+        for (f in features) {
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.setPadding(0, dp(5), 0, dp(5))
+            row.addView(icon(R.drawable.ic_check_circle, 18), lin(WRAP, WRAP).also { it.marginEnd = dp(10) })
+            row.addView(label(f, 13.5f, cOnSurfaceVariant))
+            col.addView(row)
+        }
+
+        col.addView(label("اختر طريقة الاستخدام", 13f, cOnSurfaceMuted, true).also {
+            it.setPadding(0, dp(28), 0, dp(10))
+        })
+
+        col.addView(choiceCard(
+            R.drawable.ic_record_dot, "هذا الجهاز يسجّل الساعات",
+            "أنت من يضيف الساعات، ويولّد رمز ربط لجهاز ثاني"
+        ) {
             val code = Room.newCode()
             Room.setup(this, "recorder", code)
             Sync.start(this, db) { runOnUiThread { refresh?.invoke() } }
@@ -133,9 +295,12 @@ class MainActivity : Activity() {
             showCodeDialog(code)
         }, lin(MATCH, WRAP))
 
-        col.addView(secondary("متابعة فقط (مشاهدة ساعات جهاز آخر)") {
+        col.addView(choiceCard(
+            R.drawable.ic_eye, "متابعة فقط",
+            "تشوف الساعات أول بأول بدون تعديل"
+        ) {
             showEnterCode()
-        }, lin(MATCH, WRAP).also { it.topMargin = dp(12) })
+        }, lin(MATCH, WRAP).also { it.topMargin = dp(10) })
 
         setRoot(sv)
     }
@@ -172,47 +337,172 @@ class MainActivity : Activity() {
             .show()
     }
 
-    // ---------- main shell: tabs ----------
+    // ---------- main shell ----------
 
     private fun setRoot(v: View) {
         rootView.removeAllViews()
         rootView.addView(v, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
+    private fun topBar(): View {
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.gravity = Gravity.CENTER_VERTICAL
+        bar.setBackgroundColor(cSurface)
+        bar.setPadding(dp(18), dp(14), dp(18), dp(14))
+        bar.elevation = dp(2).toFloat()
+
+        bar.addView(label("Next Level", 18f, cOnSurface, true), lin(0, WRAP, 1f))
+
+        val roleText = if (Room.isRecorder(this)) L.t("جهاز التسجيل") else L.t("متابعة فقط")
+        val roleBadge = badge(roleText, cChipBg, cChipText)
+        rippleBg(roleBadge)
+        roleBadge.setOnClickListener { tab = 2; showMain() }
+        bar.addView(roleBadge, lin(WRAP, WRAP).also { it.marginEnd = dp(10) })
+
+        val langBtn = icon(R.drawable.ic_globe, 20, cOnSurfaceVariant)
+        val langWrap = FrameLayout(this)
+        langWrap.addView(langBtn, FrameLayout.LayoutParams(dp(20), dp(20)).also { it.gravity = Gravity.CENTER })
+        langWrap.setPadding(dp(6), dp(6), dp(6), dp(6))
+        rippleBg(langWrap)
+        langWrap.setOnClickListener {
+            L.set(this, L.next())
+            rootView.layoutDirection = L.dir()
+            showMain()
+        }
+        bar.addView(langWrap, lin(WRAP, WRAP))
+        return bar
+    }
+
     private fun showMain() {
         val outer = LinearLayout(this)
         outer.orientation = LinearLayout.VERTICAL
 
+        outer.addView(topBar(), lin(MATCH, WRAP))
+
         val content = FrameLayout(this)
         outer.addView(content, lin(MATCH, 0, 1f))
 
-        val tabs = LinearLayout(this)
-        tabs.orientation = LinearLayout.HORIZONTAL
-        tabs.setBackgroundColor(Color.parseColor("#1A1A1A"))
-        val names = arrayOf("الساعات", "التقارير", "الإعدادات")
-        for (i in names.indices) {
-            val t = label(names[i], 14f, if (tab == i) Color.WHITE else Color.parseColor("#6B7280"), tab == i)
-            t.gravity = Gravity.CENTER
-            t.setPadding(0, dp(14), 0, dp(14))
-            t.setOnClickListener { tab = i; showMain() }
-            tabs.addView(t, lin(0, WRAP, 1f))
+        val nav = BottomNavigationView(this)
+        nav.setBackgroundColor(cSurface)
+        nav.elevation = dp(4).toFloat()
+        nav.itemIconTintList = androidx.core.content.res.ResourcesCompat.getColorStateList(resources, R.color.nav_item_color, theme)
+        nav.itemTextColor = androidx.core.content.res.ResourcesCompat.getColorStateList(resources, R.color.nav_item_color, theme)
+        nav.inflateMenu(R.menu.bottom_nav_menu)
+        nav.menu.findItem(R.id.nav_hours).title = L.t("الساعات")
+        nav.menu.findItem(R.id.nav_reports).title = L.t("التقارير")
+        nav.menu.findItem(R.id.nav_settings).title = L.t("الإعدادات")
+        nav.selectedItemId = when (tab) { 0 -> R.id.nav_hours; 1 -> R.id.nav_reports; else -> R.id.nav_settings }
+        nav.setOnItemSelectedListener {
+            tab = when (it.itemId) { R.id.nav_hours -> 0; R.id.nav_reports -> 1; else -> 2 }
+            body(content)
+            true
         }
-        outer.addView(tabs, lin(MATCH, WRAP))
+        outer.addView(nav, lin(MATCH, WRAP))
         setRoot(outer)
 
-        fun body() {
-            content.removeAllViews()
-            when (tab) {
-                0 -> content.addView(buildHours(), FrameLayout.LayoutParams(MATCH, MATCH))
-                1 -> content.addView(buildReports(), FrameLayout.LayoutParams(MATCH, MATCH))
-                else -> content.addView(buildSettings(), FrameLayout.LayoutParams(MATCH, MATCH))
-            }
+        refresh = { body(content) }
+        body(content)
+    }
+
+    private fun body(content: FrameLayout) {
+        content.removeAllViews()
+        when (tab) {
+            0 -> content.addView(buildHours(), FrameLayout.LayoutParams(MATCH, MATCH))
+            1 -> content.addView(buildReports(), FrameLayout.LayoutParams(MATCH, MATCH))
+            else -> content.addView(buildSettings(), FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        refresh = { body() }
-        body()
     }
 
     // ---------- hours (weekly) ----------
+
+    private fun weekNav(): View {
+        val nav = LinearLayout(this)
+        nav.orientation = LinearLayout.HORIZONTAL
+        nav.gravity = Gravity.CENTER_VERTICAL
+
+        val prevWrap = FrameLayout(this)
+        prevWrap.addView(icon(R.drawable.ic_chevron_left, 20), FrameLayout.LayoutParams(dp(20), dp(20)).also { it.gravity = Gravity.CENTER })
+        prevWrap.setPadding(dp(10), dp(10), dp(10), dp(10))
+        rippleBg(prevWrap)
+        prevWrap.setOnClickListener { weekStart.add(Calendar.DAY_OF_YEAR, -7); refresh?.invoke() }
+
+        val nextWrap = FrameLayout(this)
+        nextWrap.addView(icon(R.drawable.ic_chevron_right, 20), FrameLayout.LayoutParams(dp(20), dp(20)).also { it.gravity = Gravity.CENTER })
+        nextWrap.setPadding(dp(10), dp(10), dp(10), dp(10))
+        rippleBg(nextWrap)
+        nextWrap.setOnClickListener { weekStart.add(Calendar.DAY_OF_YEAR, 7); refresh?.invoke() }
+
+        val weekEnd = weekStart.clone() as Calendar
+        weekEnd.add(Calendar.DAY_OF_YEAR, 6)
+        val disp = SimpleDateFormat("dd/MM", Locale.US)
+        val rangeLbl = label(disp.format(weekStart.time) + " – " + disp.format(weekEnd.time), 16f, cOnSurface, true)
+        rangeLbl.gravity = Gravity.CENTER
+
+        nav.addView(prevWrap, lin(WRAP, WRAP))
+        nav.addView(rangeLbl, lin(0, WRAP, 1f))
+        nav.addView(nextWrap, lin(WRAP, WRAP))
+
+        if (!isCurrentWeek()) {
+            val todayBtn = secondary("هذا الأسبوع") { weekStart = mondayOf(Calendar.getInstance()); refresh?.invoke() }
+            todayBtn.textSize = 12.5f
+            todayBtn.setPadding(dp(12), dp(7), dp(12), dp(7))
+            nav.addView(todayBtn, lin(WRAP, WRAP).also { it.marginStart = dp(8) })
+        }
+        return nav
+    }
+
+    private fun isCurrentWeek(): Boolean {
+        val now = mondayOf(Calendar.getInstance())
+        val key = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        return key.format(now.time) == key.format(weekStart.time)
+    }
+
+    private fun dayCard(dateKey: String, e: Entry, dur: Int, disp: SimpleDateFormat, dayIdx: Int): View {
+        val cardBody = card()
+        cardBody.strokeColor = if (dur >= 0) cSuccess else cOutline
+        cardBody.strokeWidth = dp(1)
+
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(14), dp(12), dp(14), dp(12))
+
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        val day = weekStart.clone() as Calendar
+        day.add(Calendar.DAY_OF_YEAR, dayIdx)
+        head.addView(label(L.dayName(dayIdx) + "  ·  " + disp.format(day.time), 15f, cOnSurface, true), lin(0, WRAP, 1f))
+        if (dur >= 0) {
+            head.addView(badge(hm(dur), cSuccessBg, cSuccess))
+        } else {
+            head.addView(label("—", 14f, cOnSurfaceMuted))
+        }
+        if (Room.isRecorder(this)) {
+            head.addView(icon(if (L.isAr()) R.drawable.ic_chevron_left else R.drawable.ic_chevron_right, 15, cOnSurfaceMuted), lin(WRAP, WRAP).also { it.marginStart = dp(8) })
+        }
+        col.addView(head)
+
+        val info = label(
+            (if (e.arrival >= 0) L.t("الحضور") + " " + hm(e.arrival) else L.t("الحضور") + " —") + "    " +
+                (if (e.departure >= 0) L.t("الانصراف") + " " + hm(e.departure) else L.t("الانصراف") + " —") +
+                (if (e.breakMin > 0) "    " + L.t("الاستراحة (د)") + " " + e.breakMin else ""),
+            12.5f, cOnSurfaceVariant
+        )
+        info.setPadding(0, dp(7), 0, 0)
+        col.addView(info)
+
+        if (e.comment.isNotEmpty()) {
+            col.addView(label(e.comment, 12f, cOnSurfaceMuted).also { it.setPadding(0, dp(5), 0, 0) })
+        }
+
+        cardBody.addView(col)
+        if (Room.isRecorder(this)) {
+            rippleBg(cardBody)
+            cardBody.setOnClickListener { showEditDay(dateKey) }
+        }
+        return cardBody
+    }
 
     private fun buildHours(): View {
         val sv = ScrollView(this)
@@ -221,30 +511,21 @@ class MainActivity : Activity() {
         col.setPadding(dp(16), dp(16), dp(16), dp(24))
         sv.addView(col)
 
-        val nav = LinearLayout(this)
-        nav.orientation = LinearLayout.HORIZONTAL
-        nav.gravity = Gravity.CENTER_VERTICAL
-        val prev = label("‹‹", 20f, Color.WHITE, true).also { it.setPadding(dp(8), dp(8), dp(8), dp(8)) }
-        prev.setOnClickListener { weekStart.add(Calendar.DAY_OF_YEAR, -7); refresh?.invoke() }
-        val next = label("››", 20f, Color.WHITE, true).also { it.setPadding(dp(8), dp(8), dp(8), dp(8)) }
-        next.setOnClickListener { weekStart.add(Calendar.DAY_OF_YEAR, 7); refresh?.invoke() }
-        val weekEnd = weekStart.clone() as Calendar
-        weekEnd.add(Calendar.DAY_OF_YEAR, 6)
-        val disp = SimpleDateFormat("dd/MM", Locale.US)
-        val rangeLbl = label(disp.format(weekStart.time) + " - " + disp.format(weekEnd.time), 16f, Color.WHITE, true)
-        rangeLbl.gravity = Gravity.CENTER
-        nav.addView(prev, lin(WRAP, WRAP))
-        nav.addView(rangeLbl, lin(0, WRAP, 1f))
-        nav.addView(next, lin(WRAP, WRAP))
-        col.addView(nav)
+        col.addView(weekNav(), lin(MATCH, WRAP))
 
         if (!Room.isRecorder(this)) {
-            col.addView(label("متابعة فقط", 12f, Color.parseColor("#93C5FD")).also {
-                it.setPadding(0, dp(8), 0, 0)
-            })
+            val banner = LinearLayout(this)
+            banner.orientation = LinearLayout.HORIZONTAL
+            banner.gravity = Gravity.CENTER_VERTICAL
+            banner.background = rounded(cChipBg, 12)
+            banner.setPadding(dp(12), dp(9), dp(12), dp(9))
+            banner.addView(icon(R.drawable.ic_eye, 16, cChipText), lin(WRAP, WRAP).also { it.marginEnd = dp(8) })
+            banner.addView(label("متابعة فقط — تقدر تشوف الساعات بس ما تقدر تعدّلها", 12.5f, cChipText))
+            col.addView(banner, lin(MATCH, WRAP).also { it.topMargin = dp(14) })
         }
 
         val key = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val disp = SimpleDateFormat("dd/MM", Locale.US)
         var totalMin = 0
         for (i in 0..6) {
             val day = weekStart.clone() as Calendar
@@ -253,43 +534,27 @@ class MainActivity : Activity() {
             val e = db.get(dateKey) ?: Entry(dateKey)
             val dur = e.durationMin()
             if (dur > 0) totalMin += dur
-
-            val card = LinearLayout(this)
-            card.orientation = LinearLayout.VERTICAL
-            card.background = rounded(Color.parseColor("#1E1E1E"), 14)
-            card.setPadding(dp(14), dp(12), dp(14), dp(12))
-
-            val head = LinearLayout(this)
-            head.orientation = LinearLayout.HORIZONTAL
-            val dayLbl = label(L.dayName(i) + " " + disp.format(day.time), 15f, Color.WHITE, true)
-            head.addView(dayLbl, lin(0, WRAP, 1f))
-            if (dur >= 0) head.addView(label(hm(dur), 15f, Color.parseColor("#93C5FD"), true))
-            card.addView(head)
-
-            val info = label(
-                (if (e.arrival >= 0) L.t("الحضور") + " " + hm(e.arrival) else "—") + "   " +
-                    (if (e.departure >= 0) L.t("الانصراف") + " " + hm(e.departure) else "—") +
-                    (if (e.breakMin > 0) "   " + L.t("الاستراحة (د)") + " " + e.breakMin else ""),
-                13f, Color.parseColor("#9CA3AF")
-            )
-            info.setPadding(0, dp(6), 0, 0)
-            card.addView(info)
-
-            if (e.comment.isNotEmpty()) {
-                card.addView(label(e.comment, 12f, Color.parseColor("#6B7280")).also { it.setPadding(0, dp(4), 0, 0) })
-            }
-
-            if (Room.isRecorder(this)) {
-                card.setOnClickListener { showEditDay(dateKey) }
-            }
-            col.addView(card, lin(MATCH, WRAP).also { it.topMargin = dp(10) })
+            col.addView(dayCard(dateKey, e, dur, disp, i), lin(MATCH, WRAP).also { it.topMargin = dp(10) })
         }
 
-        val totalRow = label(L.t("الإجمالي") + ": " + hm(totalMin), 15f, Color.WHITE, true)
-        totalRow.setPadding(0, dp(16), 0, 0)
-        col.addView(totalRow)
+        col.addView(totalCard(L.t("الإجمالي"), hm(totalMin)), lin(MATCH, WRAP).also { it.topMargin = dp(18) })
 
         return sv
+    }
+
+    private fun totalCard(title: String, value: String): View {
+        val c = card()
+        c.strokeColor = cPrimary
+        c.setCardBackgroundColor(cChipBg)
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(dp(18), dp(16), dp(18), dp(16))
+        row.addView(icon(R.drawable.ic_clock, 24, cChipText), lin(WRAP, WRAP).also { it.marginEnd = dp(12) })
+        row.addView(label(title, 14.5f, cChipText, true), lin(0, WRAP, 1f))
+        row.addView(label(value, 22f, cOnSurface, true))
+        c.addView(row)
+        return c
     }
 
     private fun hm(min: Int): String {
@@ -370,6 +635,22 @@ class MainActivity : Activity() {
 
     // ---------- reports ----------
 
+    private fun segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit): View {
+        val holder = LinearLayout(this)
+        holder.orientation = LinearLayout.HORIZONTAL
+        holder.background = rounded(cSurfaceVariant, 14)
+        holder.setPadding(dp(3), dp(3), dp(3), dp(3))
+        for ((i, opt) in options.withIndex()) {
+            val seg = label(opt, 13.5f, if (i == selected) cOnPrimary else cOnSurfaceVariant, i == selected)
+            seg.gravity = Gravity.CENTER
+            seg.setPadding(0, dp(9), 0, dp(9))
+            if (i == selected) seg.background = rounded(cPrimary, 11)
+            seg.setOnClickListener { onSelect(i) }
+            holder.addView(seg, lin(0, WRAP, 1f).also { if (i > 0) it.marginStart = dp(2) })
+        }
+        return holder
+    }
+
     private fun buildReports(): View {
         val sv = ScrollView(this)
         val col = LinearLayout(this)
@@ -377,15 +658,9 @@ class MainActivity : Activity() {
         col.setPadding(dp(16), dp(16), dp(16), dp(24))
         sv.addView(col)
 
-        val modes = arrayOf("أسبوع", "شهر", "سنة")
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        for (i in modes.indices) {
-            val b = if (reportMode == i) primary(modes[i]) { reportMode = i; refresh?.invoke() }
-            else secondary(modes[i]) { reportMode = i; refresh?.invoke() }
-            row.addView(b, lin(0, WRAP, 1f).also { if (i > 0) it.marginStart = dp(8) })
-        }
-        col.addView(row)
+        col.addView(segmented(listOf(L.t("أسبوع"), L.t("شهر"), L.t("سنة")), reportMode) {
+            reportMode = it; refresh?.invoke()
+        }, lin(MATCH, WRAP))
 
         val key = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val disp = SimpleDateFormat("dd/MM", Locale.US)
@@ -414,28 +689,60 @@ class MainActivity : Activity() {
             }
         }
 
-        val periodLbl = label(disp.format(from.time) + " - " + disp.format(to.time), 14f, Color.parseColor("#9CA3AF"))
-        periodLbl.setPadding(0, dp(10), 0, dp(6))
+        val periodLbl = label(disp.format(from.time) + " – " + disp.format(to.time), 13.5f, cOnSurfaceMuted)
+        periodLbl.gravity = Gravity.CENTER
+        periodLbl.setPadding(0, dp(12), 0, dp(14))
         col.addView(periodLbl)
 
         val entries = db.range(key.format(from.time), key.format(to.time)).filter { it.durationMin() >= 0 }
+            .sortedByDescending { it.date }
         var total = 0
-        for (e in entries.sortedBy { it.date }) {
-            total += e.durationMin()
-            val r = LinearLayout(this)
-            r.orientation = LinearLayout.HORIZONTAL
-            r.setPadding(dp(4), dp(8), dp(4), dp(8))
-            r.addView(label(e.date, 13f, Color.parseColor("#D1D5DB")), lin(0, WRAP, 1f))
-            r.addView(label(hm(e.durationMin()), 13f, Color.WHITE, true))
-            col.addView(r)
-        }
+        val maxDur = (entries.maxOfOrNull { it.durationMin() } ?: 0).coerceAtLeast(60)
+
         if (entries.isEmpty()) {
-            col.addView(label("لا توجد بيانات بهذه الفترة", 13f, Color.parseColor("#6B7280")).also { it.setPadding(dp(4), dp(10), 0, 0) })
+            val empty = card()
+            val t = label("لا توجد بيانات بهذه الفترة", 13.5f, cOnSurfaceMuted)
+            t.gravity = Gravity.CENTER
+            t.setPadding(dp(16), dp(28), dp(16), dp(28))
+            empty.addView(t)
+            col.addView(empty, lin(MATCH, WRAP))
+        } else {
+            val listCard = card()
+            val listCol = LinearLayout(this)
+            listCol.orientation = LinearLayout.VERTICAL
+            for ((i, e) in entries.withIndex()) {
+                val dur = e.durationMin()
+                total += dur
+                val row = LinearLayout(this)
+                row.orientation = LinearLayout.VERTICAL
+                row.setPadding(dp(14), dp(10), dp(14), dp(10))
+
+                val top = LinearLayout(this)
+                top.orientation = LinearLayout.HORIZONTAL
+                top.addView(label(e.date, 13f, cOnSurface, true), lin(0, WRAP, 1f))
+                top.addView(label(hm(dur), 13f, cOnSurfaceVariant, true))
+                row.addView(top)
+
+                val track = FrameLayout(this)
+                track.background = rounded(cSurfaceVariant, 4)
+                val fillWidthFrac = dur.toFloat() / maxDur.toFloat()
+                val fill = View(this)
+                fill.background = rounded(cPrimary, 4)
+                track.addView(fill, FrameLayout.LayoutParams(0, dp(7)))
+                row.addView(track, lin(MATCH, dp(7)).also { it.topMargin = dp(8) })
+                track.post {
+                    val w = (track.width * fillWidthFrac).toInt().coerceAtLeast(dp(7))
+                    fill.layoutParams = FrameLayout.LayoutParams(w, dp(7))
+                }
+
+                listCol.addView(row)
+                if (i < entries.size - 1) listCol.addView(divider(), lin(MATCH, dp(1)).also { it.marginStart = dp(14) })
+            }
+            listCard.addView(listCol)
+            col.addView(listCard, lin(MATCH, WRAP))
         }
 
-        val totalRow = label(L.t("الإجمالي") + ": " + hm(total), 16f, Color.WHITE, true)
-        totalRow.setPadding(0, dp(16), 0, 0)
-        col.addView(totalRow)
+        col.addView(totalCard(L.t("الإجمالي"), hm(total)), lin(MATCH, WRAP).also { it.topMargin = dp(16) })
 
         return sv
     }
@@ -446,41 +753,56 @@ class MainActivity : Activity() {
         val sv = ScrollView(this)
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
-        col.setPadding(dp(16), dp(20), dp(16), dp(28))
+        col.setPadding(dp(16), dp(4), dp(16), dp(28))
         sv.addView(col)
 
-        col.addView(settingRow(
-            L.t("الدور"),
-            if (Room.isRecorder(this)) L.t("جهاز التسجيل") else L.t("متابعة فقط")
-        ))
+        col.addView(sectionHeader("الحساب"))
+        val accountRows = mutableListOf(
+            iconRow(
+                if (Room.isRecorder(this)) R.drawable.ic_record_dot else R.drawable.ic_eye,
+                L.t("الدور"),
+                if (Room.isRecorder(this)) L.t("جهاز التسجيل") else L.t("متابعة فقط")
+            )
+        )
         if (Room.isRecorder(this)) {
-            col.addView(settingRow(L.t("رمز الربط"), Room.code(this)) { showCodeDialog(Room.code(this)) })
+            accountRows.add(iconRow(R.drawable.ic_link, L.t("رمز الربط"), Room.code(this), true) { showCodeDialog(Room.code(this)) })
         }
-        col.addView(settingRow(L.t("تغيير الربط"), "") {
+        accountRows.add(iconRow(R.drawable.ic_trash, L.t("تغيير الربط"), null, false, danger = true) {
             AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setMessage(L.t("متابعة؟"))
                 .setPositiveButton(L.t("حذف")) { _, _ -> Room.clear(this); showSetup() }
                 .setNegativeButton(L.t("إلغاء"), null)
                 .show()
         })
-        col.addView(settingRow(L.t("اللغة"), L.name()) {
-            L.set(this, L.next())
-            rootView.layoutDirection = L.dir()
-            showMain()
-        })
+        col.addView(groupCard(accountRows), lin(MATCH, WRAP))
 
+        col.addView(sectionHeader("التفضيلات"))
+        col.addView(groupCard(listOf(
+            iconRow(R.drawable.ic_globe, L.t("اللغة"), L.name(), true) {
+                L.set(this, L.next())
+                rootView.layoutDirection = L.dir()
+                showMain()
+            }
+        )), lin(MATCH, WRAP))
+
+        col.addView(sectionHeader(L.t("النسخ الاحتياطي")))
         val lastBackup = Backup.lastBackupTime(this)
-        col.addView(settingRow(
-            L.t("النسخ الاحتياطي"),
-            if (lastBackup > 0) SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(Date(lastBackup)) else L.t("لا توجد نسخة بعد")
-        ))
-        col.addView(secondary(L.t("نسخ احتياطي الآن")) {
+        col.addView(groupCard(listOf(
+            iconRow(
+                R.drawable.ic_cloud, L.t("آخر نسخة"),
+                if (lastBackup > 0) SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(Date(lastBackup)) else L.t("لا توجد نسخة بعد")
+            )
+        )), lin(MATCH, WRAP))
+
+        val backupBtns = LinearLayout(this)
+        backupBtns.orientation = LinearLayout.HORIZONTAL
+        val backupNowBtn = outlinedButton(R.drawable.ic_sync, L.t("نسخ احتياطي الآن")) {
             Thread {
                 Backup.run(this, db)
                 runOnUiThread { toast("تم الحفظ"); showMain() }
             }.start()
-        }, lin(MATCH, WRAP).also { it.topMargin = dp(10) })
-        col.addView(secondary(L.t("مشاركة آخر نسخة")) {
+        }
+        val shareBtn = outlinedButton(R.drawable.ic_share, L.t("مشاركة آخر نسخة")) {
             val f = Backup.latestFile(this)
             if (f == null) {
                 toast("لا توجد نسخة بعد")
@@ -492,41 +814,41 @@ class MainActivity : Activity() {
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 startActivity(Intent.createChooser(i, L.t("مشاركة آخر نسخة")))
             }
-        }, lin(MATCH, WRAP).also { it.topMargin = dp(8) })
+        }
+        backupBtns.addView(backupNowBtn, lin(0, WRAP, 1f))
+        backupBtns.addView(shareBtn, lin(0, WRAP, 1f).also { it.marginStart = dp(10) })
+        col.addView(backupBtns, lin(MATCH, WRAP).also { it.topMargin = dp(10) })
 
         if (Room.isRecorder(this)) {
-            col.addView(secondary(L.t("حذف كل البيانات")) {
-                AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setMessage(L.t("متابعة؟"))
-                    .setPositiveButton(L.t("حذف")) { _, _ ->
-                        db.clearAll()
-                        toast("تم الحذف")
-                        showMain()
-                    }
-                    .setNegativeButton(L.t("إلغاء"), null)
-                    .show()
-            }, lin(MATCH, WRAP).also { it.topMargin = dp(24) })
+            col.addView(sectionHeader("منطقة الخطر"))
+            col.addView(groupCard(listOf(
+                iconRow(R.drawable.ic_trash, L.t("حذف كل البيانات"), null, false, danger = true) {
+                    AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setMessage(L.t("متابعة؟"))
+                        .setPositiveButton(L.t("حذف")) { _, _ ->
+                            db.clearAll()
+                            toast("تم الحذف")
+                            showMain()
+                        }
+                        .setNegativeButton(L.t("إلغاء"), null)
+                        .show()
+                }
+            )), lin(MATCH, WRAP))
         }
 
         return sv
     }
 
-    private fun settingRow(title: String, value: String, onClick: (() -> Unit)? = null): View {
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.setPadding(dp(4), dp(14), dp(4), dp(14))
-        val t = TextView(this)
-        t.text = title
-        t.textSize = 15f
-        t.setTextColor(Color.WHITE)
-        row.addView(t, lin(0, WRAP, 1f))
-        val v = TextView(this)
-        v.text = value
-        v.textSize = 14f
-        v.setTextColor(Color.parseColor("#9CA3AF"))
-        row.addView(v, lin(WRAP, WRAP))
-        if (onClick != null) row.setOnClickListener { onClick() }
-        return row
+    private fun outlinedButton(iconRes: Int, text: String, onClick: () -> Unit): View {
+        val b = LinearLayout(this)
+        b.orientation = LinearLayout.HORIZONTAL
+        b.gravity = Gravity.CENTER
+        b.background = rounded(cChipBg, 14)
+        b.setPadding(dp(12), dp(12), dp(12), dp(12))
+        b.addView(icon(iconRes, 16, cChipText), lin(WRAP, WRAP).also { it.marginEnd = dp(8) })
+        b.addView(label(text, 13f, cChipText, true))
+        b.setOnClickListener { onClick() }
+        return b
     }
 }
 
