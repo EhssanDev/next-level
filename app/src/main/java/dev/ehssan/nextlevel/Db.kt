@@ -56,10 +56,10 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "next_level.db
         c.getString(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getString(4) ?: "", c.getLong(5)
     )
 
-    private val cols = "date,arrival,departure,breakMin,comment,updated"
+    private val cols = arrayOf("date", "arrival", "departure", "breakMin", "comment", "updated")
 
     fun get(date: String): Entry? {
-        readableDatabase.query("entries", cols.split(","), "date=?", arrayOf(date), null, null, null).use {
+        readableDatabase.query("entries", cols, "date=?", arrayOf(date), null, null, null).use {
             return if (it.moveToFirst()) read(it) else null
         }
     }
@@ -68,7 +68,7 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "next_level.db
     fun range(fromDate: String, toDate: String): List<Entry> {
         val out = ArrayList<Entry>()
         readableDatabase.query(
-            "entries", cols.split(","), "date>=? AND date<=?", arrayOf(fromDate, toDate),
+            "entries", cols, "date>=? AND date<=?", arrayOf(fromDate, toDate),
             null, null, "date ASC"
         ).use { c -> while (c.moveToNext()) out.add(read(c)) }
         return out
@@ -76,7 +76,7 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "next_level.db
 
     fun all(): List<Entry> {
         val out = ArrayList<Entry>()
-        readableDatabase.query("entries", cols.split(","), null, null, null, null, "date ASC").use { c ->
+        readableDatabase.query("entries", cols, null, null, null, null, "date ASC").use { c ->
             while (c.moveToNext()) out.add(read(c))
         }
         return out
