@@ -1,4 +1,4 @@
-# Next Level
+# Ehssan's Stunden
 
 Personal work-hours tracker for Android.
 

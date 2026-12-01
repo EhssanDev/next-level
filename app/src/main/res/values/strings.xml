@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Next Level</string>
+    <string name="app_name">Ehssan\'s Stunden</string>
     <string name="nav_hours">Hours</string>
     <string name="nav_reports">Reports</string>
     <string name="nav_settings">Settings</string>

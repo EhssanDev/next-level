@@ -261,7 +261,7 @@ class MainActivity : Activity() {
         heroWrap.addView(icon(R.drawable.ic_clock, 36, cChipText), FrameLayout.LayoutParams(dp(36), dp(36)).also { it.gravity = Gravity.CENTER })
         col.addView(heroWrap, lin(WRAP, WRAP))
 
-        col.addView(label("Next Level", 26f, cOnSurface, true).also { it.setPadding(0, dp(18), 0, dp(6)) })
+        col.addView(label(getString(R.string.app_name), 26f, cOnSurface, true).also { it.setPadding(0, dp(18), 0, dp(6)) })
         col.addView(label("تتبّع ساعات شغلك بسهولة، وشاركها مباشرة مع جهاز ثاني.", 14.5f, cOnSurfaceVariant).also {
             it.setPadding(0, 0, 0, dp(26))
         })
@@ -354,7 +354,14 @@ class MainActivity : Activity() {
         bar.setPadding(dp(18), dp(14), dp(18), dp(14))
         bar.elevation = dp(2).toFloat()
 
-        bar.addView(label("Next Level", 18f, cOnSurface, true), lin(0, WRAP, 1f))
+        val brandWrap = FrameLayout(this)
+        val brandBg = View(this)
+        brandBg.background = rounded(cChipBg, 10)
+        brandWrap.addView(brandBg, FrameLayout.LayoutParams(dp(30), dp(30)))
+        brandWrap.addView(icon(R.drawable.ic_clock, 16, cChipText), FrameLayout.LayoutParams(dp(16), dp(16)).also { it.gravity = Gravity.CENTER })
+        bar.addView(brandWrap, lin(WRAP, WRAP).also { it.marginEnd = dp(10) })
+
+        bar.addView(label(getString(R.string.app_name), 18f, cOnSurface, true), lin(0, WRAP, 1f))
 
         val roleText = if (Room.isRecorder(this)) L.t("جهاز التسجيل") else L.t("متابعة فقط")
         val roleBadge = badge(roleText, cChipBg, cChipText)

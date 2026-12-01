@@ -4,16 +4,32 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- stopwatch crown -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,32 H78 V42 H30 Z" />
+        android:pathData="M48,15 h12 v8 h-12 Z" />
+    <!-- clock ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z" />
+    <!-- minute hand -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,54 L54,32" />
+    <!-- hour hand -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,54 L68,42" />
+    <!-- center pivot -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,50 H60 V60 H30 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M30,68 H70 V78 H30 Z" />
-    <path
-        android:fillColor="#93C5FD"
-        android:pathData="M66,50 L80,50 L80,60 L74,60 L74,80 L66,80 Z" />
+        android:pathData="M54,50 A4,4 0 1,1 53.99,50 Z" />
 </vector>
