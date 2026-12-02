@@ -580,17 +580,6 @@ class MainActivity : Activity() {
 
         col.addView(weekNav(), lin(MATCH, WRAP))
 
-        if (!Room.isRecorder(this)) {
-            val banner = LinearLayout(this)
-            banner.orientation = LinearLayout.HORIZONTAL
-            banner.gravity = Gravity.CENTER_VERTICAL
-            banner.background = rounded(cChipBg, 12)
-            banner.setPadding(dp(12), dp(9), dp(12), dp(9))
-            banner.addView(icon(R.drawable.ic_eye, 16, cChipText), lin(WRAP, WRAP).also { it.marginEnd = dp(8) })
-            banner.addView(label("متابعة فقط — تقدر تشوف الساعات بس ما تقدر تعدّلها", 12.5f, cChipText))
-            col.addView(banner, lin(MATCH, WRAP).also { it.topMargin = dp(14) })
-        }
-
         val key = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val disp = SimpleDateFormat("dd/MM", Locale.US)
         var totalMin = 0
