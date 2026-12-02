@@ -70,6 +70,13 @@ object L {
         "النسخ الاحتياطي" to arrayOf("Backups", "Sicherungen"),
         "نسخ احتياطي الآن" to arrayOf("Back up now", "Jetzt sichern"),
         "مشاركة آخر نسخة" to arrayOf("Share latest backup", "Letzte Sicherung teilen"),
+        "استعادة من ملف" to arrayOf("Restore from file", "Aus Datei wiederherstellen"),
+        "هل لديك رمز ربط سابق تريد المتابعة عليه، أم تريد رمزاً جديداً؟" to arrayOf(
+            "Do you have an existing pairing code to continue with, or do you want a new one?",
+            "Hast du schon einen Kopplungscode, mit dem du weitermachen möchtest, oder willst du einen neuen?"
+        ),
+        "رمز جديد" to arrayOf("New code", "Neuer Code"),
+        "لدي رمز سابق" to arrayOf("I have a code", "Ich habe einen Code"),
         "لا توجد نسخة بعد" to arrayOf("No backup yet", "Noch keine Sicherung"),
         "تم الحفظ" to arrayOf("Saved", "Gespeichert"),
         "حذف كل البيانات" to arrayOf("Delete all data", "Alle Daten löschen"),

@@ -54,6 +54,31 @@ object Backup {
         for (stale in old.drop(KEEP)) stale.delete()
         return f
     }
+
+    /** Restores every entry found in [json] (the same array shape [run] writes — also what
+     *  "مشاركة آخر نسخة" shares) into the local db, replacing whatever's there for those dates.
+     *  Returns how many entries were restored. Doesn't touch Firestore — the caller decides
+     *  whether to push the restored entries up too (only possible once paired as a recorder). */
+    fun importFrom(db: Db, json: JSONArray): Int {
+        var n = 0
+        for (i in 0 until json.length()) {
+            val o = json.optJSONObject(i) ?: continue
+            val date = o.optString("date", "")
+            if (date.isEmpty()) continue
+            db.restore(
+                Entry(
+                    date,
+                    o.optInt("arrival", -1),
+                    o.optInt("departure", -1),
+                    o.optInt("breakMin", 0),
+                    o.optString("comment", ""),
+                    o.optLong("updated", System.currentTimeMillis())
+                )
+            )
+            n++
+        }
+        return n
+    }
 }
 
 class BackupWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {

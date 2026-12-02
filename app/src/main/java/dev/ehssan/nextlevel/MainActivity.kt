@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -36,6 +37,7 @@ import java.util.Locale
 private const val MATCH = MATCH_PARENT
 private const val WRAP = WRAP_CONTENT
 private const val AUTH = "dev.ehssan.nextlevel.fileprovider"
+private const val REQ_RESTORE = 91
 
 class MainActivity : Activity() {
 
@@ -82,6 +84,50 @@ class MainActivity : Activity() {
             BackupWorker.schedule(this)
             showMain()
         }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_RESTORE && resultCode == Activity.RESULT_OK) {
+            data?.data?.let { readRestoreFrom(it) }
+        }
+    }
+
+    /** Opens the system file picker to restore from a previously exported/shared backup JSON
+     *  file — the same shape "مشاركة آخر نسخة" produces. Unlike the daily local backups (which
+     *  live only on this device), this is the one way to bring hours back after the app itself
+     *  was deleted and reinstalled, independent of whether the pairing code was kept or not. */
+    private fun launchRestorePicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        intent.type = "*/*"
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQ_RESTORE)
+    }
+
+    private fun readRestoreFrom(uri: Uri) {
+        Thread {
+            try {
+                val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    ?: throw java.io.IOException("openInputStream=null")
+                val arr = org.json.JSONArray(text)
+                val n = Backup.importFrom(db, arr)
+                // Also push every restored day to Firestore if this device can write to the
+                // current room — so a paired viewer picks it up too, and a future reinstall
+                // under the same code finds it there as well.
+                if (Room.isRecorder(this)) {
+                    for (e in db.all()) Sync.push(this, e)
+                }
+                runOnUiThread {
+                    toast("تمت استعادة $n يوم بنجاح")
+                    refresh?.invoke()
+                }
+            } catch (e: Exception) {
+                runOnUiThread { toast("تعذّرت الاستعادة: ${e.message}") }
+            }
+        }.start()
     }
 
     private fun requestNotifPermission() {
@@ -289,25 +335,36 @@ class MainActivity : Activity() {
             R.drawable.ic_record_dot, "هذا الجهاز يسجّل الساعات",
             "أنت من يضيف الساعات، ويولّد رمز ربط لجهاز ثاني"
         ) {
-            val code = Room.newCode()
-            Room.setup(this, "recorder", code)
-            Sync.start(this, db) { runOnUiThread { refresh?.invoke() } }
-            BackupWorker.schedule(this)
-            showMain()
-            showCodeDialog(code)
+            // After a reinstall this device may already have a room code from before (e.g.
+            // from Settings > "رمز الربط", or just remembered) — asking first avoids silently
+            // minting a brand-new, empty room and stranding whatever was recorded under the
+            // old code.
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("رمز الربط"))
+                .setMessage(L.t("هل لديك رمز ربط سابق تريد المتابعة عليه، أم تريد رمزاً جديداً؟"))
+                .setPositiveButton(L.t("رمز جديد")) { _, _ ->
+                    val code = Room.newCode()
+                    Room.setup(this, "recorder", code)
+                    Sync.start(this, db) { runOnUiThread { refresh?.invoke() } }
+                    BackupWorker.schedule(this)
+                    showMain()
+                    showCodeDialog(code)
+                }
+                .setNegativeButton(L.t("لدي رمز سابق")) { _, _ -> showEnterCode(asRecorder = true) }
+                .show()
         }, lin(MATCH, WRAP))
 
         col.addView(choiceCard(
             R.drawable.ic_eye, "متابعة فقط",
             "تشوف الساعات أول بأول بدون تعديل"
         ) {
-            showEnterCode()
+            showEnterCode(asRecorder = false)
         }, lin(MATCH, WRAP).also { it.topMargin = dp(10) })
 
         setRoot(sv)
     }
 
-    private fun showEnterCode() {
+    private fun showEnterCode(asRecorder: Boolean = false) {
         val input = EditText(this)
         input.hint = L.t("رمز الربط")
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
@@ -317,8 +374,9 @@ class MainActivity : Activity() {
             .setPositiveButton(L.t("حفظ")) { _, _ ->
                 val code = input.text.toString().trim()
                 if (code.isNotEmpty()) {
-                    Room.setup(this, "viewer", code)
+                    Room.setup(this, if (asRecorder) "recorder" else "viewer", code)
                     Sync.start(this, db) { runOnUiThread { refresh?.invoke() } }
+                    if (asRecorder) BackupWorker.schedule(this)
                     showMain()
                 }
             }
@@ -845,6 +903,12 @@ class MainActivity : Activity() {
         backupBtns.addView(backupNowBtn, lin(0, WRAP, 1f))
         backupBtns.addView(shareBtn, lin(0, WRAP, 1f).also { it.marginStart = dp(10) })
         col.addView(backupBtns, lin(MATCH, WRAP).also { it.topMargin = dp(10) })
+
+        // The one recovery path that doesn't depend on the pairing code or Firestore at all —
+        // restoring straight from a backup file someone shared or saved earlier (even from a
+        // now-deleted install of this same app).
+        col.addView(outlinedButton(R.drawable.ic_sync, L.t("استعادة من ملف")) { launchRestorePicker() },
+            lin(MATCH, WRAP).also { it.topMargin = dp(10) })
 
         if (Room.isRecorder(this)) {
             col.addView(sectionHeader("منطقة الخطر"))

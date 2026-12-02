@@ -99,4 +99,13 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "next_level.db
     fun clearAll() {
         writableDatabase.delete("entries", null, null)
     }
+
+    /** Explicit restore from a backup file — unlike [upsertRemote], always replaces regardless
+     *  of what's already there (the user asked for this file's contents specifically), but
+     *  keeps the backup's own [Entry.updated] timestamp rather than stamping "now", so a later
+     *  Firestore sync still compares ages correctly instead of treating every restored day as
+     *  the newest edit. */
+    fun restore(e: Entry) {
+        writableDatabase.insertWithOnConflict("entries", null, values(e), SQLiteDatabase.CONFLICT_REPLACE)
+    }
 }
