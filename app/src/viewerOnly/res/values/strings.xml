@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Overrides the "full" flavor's app_name so the two APKs are easy to tell apart,
-         both on the home screen and in Settings > app info. -->
-    <string name="app_name">Ehssan\'s Stunden – متابعة</string>
+    <string name="app_name">Ehssan\'s Stunden (für salah)</string>
 </resources>

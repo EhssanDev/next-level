@@ -65,6 +65,8 @@ object L {
         "متابعة فقط" to arrayOf("View only", "Nur ansehen"),
         "جهاز التسجيل" to arrayOf("Recording device", "Aufzeichnungsgerät"),
         "رمز الربط" to arrayOf("Pairing code", "Kopplungscode"),
+        "أدخل رمز الربط للمتابعة" to arrayOf("Enter the pairing code to follow along", "Kopplungscode eingeben, um mitzuverfolgen"),
+        "متابعة" to arrayOf("Follow", "Folgen"),
         "نسخ" to arrayOf("Copy", "Kopieren"),
         "تم النسخ" to arrayOf("Copied", "Kopiert"),
         "النسخ الاحتياطي" to arrayOf("Backups", "Sicherungen"),
