@@ -827,7 +827,11 @@ class MainActivity : Activity() {
             col.addView(listCard, lin(MATCH, WRAP))
         }
 
-        col.addView(totalCard(L.t("الإجمالي"), hm(total)), lin(MATCH, WRAP).also { it.topMargin = dp(16) })
+        // Only in Year mode: each row is already a month's own total, so a grand total
+        // underneath was just a duplicate number, not new information.
+        if (reportMode != 2) {
+            col.addView(totalCard(L.t("الإجمالي"), hm(total)), lin(MATCH, WRAP).also { it.topMargin = dp(16) })
+        }
 
         return sv
     }
