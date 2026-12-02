@@ -16,9 +16,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Build debug APKs (both flavors)
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: next-level-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: next-level-full-debug
+          path: app/build/outputs/apk/full/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-level-viewerOnly-debug
+          path: app/build/outputs/apk/viewerOnly/debug/*.apk

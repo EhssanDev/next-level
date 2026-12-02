@@ -22,6 +22,23 @@ android {
         }
     }
 
+    // "full" is the normal app (choose recorder or viewer at setup, like today).
+    // "viewerOnly" is a locked-down build for a device that should only ever follow
+    // someone else's hours: the recorder choice doesn't exist in its setup screen at
+    // all, so there's no way on that device to start recording, by mistake or on purpose.
+    flavorDimensions += "mode"
+    productFlavors {
+        create("full") {
+            dimension = "mode"
+            buildConfigField("boolean", "VIEWER_ONLY", "false")
+        }
+        create("viewerOnly") {
+            dimension = "mode"
+            versionNameSuffix = "-viewer"
+            buildConfigField("boolean", "VIEWER_ONLY", "true")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -33,6 +50,7 @@ android {
 
     buildFeatures {
         viewBinding = false
+        buildConfig = true
     }
 }
 

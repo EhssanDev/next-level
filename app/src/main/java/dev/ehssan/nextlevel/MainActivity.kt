@@ -331,35 +331,41 @@ class MainActivity : Activity() {
             it.setPadding(0, dp(28), 0, dp(10))
         })
 
-        col.addView(choiceCard(
-            R.drawable.ic_record_dot, "هذا الجهاز يسجّل الساعات",
-            "أنت من يضيف الساعات، ويولّد رمز ربط لجهاز ثاني"
-        ) {
-            // After a reinstall this device may already have a room code from before (e.g.
-            // from Settings > "رمز الربط", or just remembered) — asking first avoids silently
-            // minting a brand-new, empty room and stranding whatever was recorded under the
-            // old code.
-            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("رمز الربط"))
-                .setMessage(L.t("هل لديك رمز ربط سابق تريد المتابعة عليه، أم تريد رمزاً جديداً؟"))
-                .setPositiveButton(L.t("رمز جديد")) { _, _ ->
-                    val code = Room.newCode()
-                    Room.setup(this, "recorder", code)
-                    Sync.start(this, db) { runOnUiThread { refresh?.invoke() } }
-                    BackupWorker.schedule(this)
-                    showMain()
-                    showCodeDialog(code)
-                }
-                .setNegativeButton(L.t("لدي رمز سابق")) { _, _ -> showEnterCode(asRecorder = true) }
-                .show()
-        }, lin(MATCH, WRAP))
+        // This build (app/build.gradle.kts "viewerOnly" flavor) is meant for a device that
+        // should only ever follow someone else's hours — the recorder choice, and every path
+        // that could set this device's role to "recorder", simply isn't offered, so there's
+        // no way on this device to start recording, whether by mistake or on purpose.
+        if (!BuildConfig.VIEWER_ONLY) {
+            col.addView(choiceCard(
+                R.drawable.ic_record_dot, "هذا الجهاز يسجّل الساعات",
+                "أنت من يضيف الساعات، ويولّد رمز ربط لجهاز ثاني"
+            ) {
+                // After a reinstall this device may already have a room code from before (e.g.
+                // from Settings > "رمز الربط", or just remembered) — asking first avoids silently
+                // minting a brand-new, empty room and stranding whatever was recorded under the
+                // old code.
+                AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("رمز الربط"))
+                    .setMessage(L.t("هل لديك رمز ربط سابق تريد المتابعة عليه، أم تريد رمزاً جديداً؟"))
+                    .setPositiveButton(L.t("رمز جديد")) { _, _ ->
+                        val code = Room.newCode()
+                        Room.setup(this, "recorder", code)
+                        Sync.start(this, db) { runOnUiThread { refresh?.invoke() } }
+                        BackupWorker.schedule(this)
+                        showMain()
+                        showCodeDialog(code)
+                    }
+                    .setNegativeButton(L.t("لدي رمز سابق")) { _, _ -> showEnterCode(asRecorder = true) }
+                    .show()
+            }, lin(MATCH, WRAP))
+        }
 
         col.addView(choiceCard(
             R.drawable.ic_eye, "متابعة فقط",
             "تشوف الساعات أول بأول بدون تعديل"
         ) {
             showEnterCode(asRecorder = false)
-        }, lin(MATCH, WRAP).also { it.topMargin = dp(10) })
+        }, lin(MATCH, WRAP).also { if (!BuildConfig.VIEWER_ONLY) it.topMargin = dp(10) })
 
         setRoot(sv)
     }
