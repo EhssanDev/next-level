@@ -36,6 +36,13 @@ object L {
         arrayOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")[weekday]
     )
 
+    /** month: 0=January..11=December (java.util.Calendar.MONTH convention). */
+    fun monthName(month: Int) = pick(
+        arrayOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")[month],
+        arrayOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[month],
+        arrayOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")[month]
+    )
+
     private val map: Map<String, Array<String>> = mapOf(
         "الساعات" to arrayOf("Hours", "Stunden"),
         "التقارير" to arrayOf("Reports", "Berichte"),

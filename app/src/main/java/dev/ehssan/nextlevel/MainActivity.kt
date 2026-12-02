@@ -706,9 +706,28 @@ class MainActivity : Activity() {
         val entries = db.range(key.format(from.time), key.format(to.time)).filter { it.durationMin() >= 0 }
             .sortedByDescending { it.date }
         var total = 0
-        val maxDur = (entries.maxOfOrNull { it.durationMin() } ?: 0).coerceAtLeast(60)
 
-        if (entries.isEmpty()) {
+        // In Year mode, one row per month (its total hours) reads far better than every
+        // single day of the year listed out — Week/Month keep the per-day breakdown.
+        data class Row(val label: String, val dur: Int)
+        val rows: List<Row> = if (reportMode == 2) {
+            val byMonth = LinkedHashMap<String, Int>() // "yyyy-MM" -> total minutes
+            for (e in entries) {
+                val mk = e.date.substring(0, 7) // "yyyy-MM"
+                byMonth[mk] = (byMonth[mk] ?: 0) + e.durationMin()
+            }
+            byMonth.entries.sortedByDescending { it.key }.map { (mk, dur) ->
+                val month = mk.substring(5, 7).toInt() - 1
+                val year = mk.substring(0, 4)
+                Row("${L.monthName(month)} $year", dur)
+            }
+        } else {
+            entries.map { Row(it.date, it.durationMin()) }
+        }
+        total = entries.sumOf { it.durationMin() }
+        val maxDur = (rows.maxOfOrNull { it.dur } ?: 0).coerceAtLeast(60)
+
+        if (rows.isEmpty()) {
             val empty = card()
             val t = label("لا توجد بيانات بهذه الفترة", 13.5f, cOnSurfaceMuted)
             t.gravity = Gravity.CENTER
@@ -719,16 +738,15 @@ class MainActivity : Activity() {
             val listCard = card()
             val listCol = LinearLayout(this)
             listCol.orientation = LinearLayout.VERTICAL
-            for ((i, e) in entries.withIndex()) {
-                val dur = e.durationMin()
-                total += dur
+            for ((i, r) in rows.withIndex()) {
+                val dur = r.dur
                 val row = LinearLayout(this)
                 row.orientation = LinearLayout.VERTICAL
                 row.setPadding(dp(14), dp(10), dp(14), dp(10))
 
                 val top = LinearLayout(this)
                 top.orientation = LinearLayout.HORIZONTAL
-                top.addView(label(e.date, 13f, cOnSurface, true), lin(0, WRAP, 1f))
+                top.addView(label(r.label, 13f, cOnSurface, true), lin(0, WRAP, 1f))
                 top.addView(label(hm(dur), 13f, cOnSurfaceVariant, true))
                 row.addView(top)
 
@@ -745,7 +763,7 @@ class MainActivity : Activity() {
                 }
 
                 listCol.addView(row)
-                if (i < entries.size - 1) listCol.addView(divider(), lin(MATCH, dp(1)).also { it.marginStart = dp(14) })
+                if (i < rows.size - 1) listCol.addView(divider(), lin(MATCH, dp(1)).also { it.marginStart = dp(14) })
             }
             listCard.addView(listCol)
             col.addView(listCard, lin(MATCH, WRAP))
